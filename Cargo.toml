@@ -4,3 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+arc-slice = "0.1.0"
+
+[dev-dependencies]
+similar-asserts = "1.7.0"
