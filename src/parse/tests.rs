@@ -1,8 +1,8 @@
 use crate::{
     parse::{Document, Parser},
     syntax::{
-        Alternation, Atom, Character, CharacterOrGrouped, Concatenation, EmptyConcatenation, Many,
-        MaybeAlternation, MaybeConcatenation, Regex,
+        Alternation, Atom, Character, CharacterOrGrouped, Concatenation, EmptyConcatenation,
+        MaybeAlternation, MaybeConcatenation, Regex, ZeroOrMore,
     },
 };
 
@@ -171,8 +171,8 @@ fn parse_group_concatenation_many_alternation() {
                 Alternation {
                     left: EmptyConcatenation::MaybeConcatenation(
                         MaybeConcatenation::Atom(
-                            Atom::Many(
-                                Many {
+                            Atom::ZeroOrMore(
+                                ZeroOrMore {
                                     value: CharacterOrGrouped::Grouped(
                                         MaybeAlternation::MaybeConcatenation(
                                             EmptyConcatenation::MaybeConcatenation(

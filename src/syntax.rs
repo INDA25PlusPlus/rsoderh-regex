@@ -57,12 +57,28 @@ pub struct Concatenation {
 #[derive(Debug, PartialEq, Eq)]
 pub enum Atom {
     Single(Arc<CharacterOrGrouped>),
-    Many(Arc<Many>),
+    ZeroOrMore(Arc<ZeroOrMore>),
+    OneOrMore(Arc<OneOrMore>),
+    ZeroOrOne(Arc<ZeroOrOne>),
 }
 
 /// Represents a Kleene closure, i.e. zero or more repetitions of the inner expression.
 #[derive(Debug, PartialEq, Eq)]
-pub struct Many {
+pub struct ZeroOrMore {
+    pub value: Arc<CharacterOrGrouped>,
+    pub(crate) span: Range<usize>,
+}
+
+/// Represents `.+`, i.e. one or more repetitions of the inner expression.
+#[derive(Debug, PartialEq, Eq)]
+pub struct OneOrMore {
+    pub value: Arc<CharacterOrGrouped>,
+    pub(crate) span: Range<usize>,
+}
+
+/// Represents `.?`, i.e. exactly one or none of the inner expression.
+#[derive(Debug, PartialEq, Eq)]
+pub struct ZeroOrOne {
     pub value: Arc<CharacterOrGrouped>,
     pub(crate) span: Range<usize>,
 }

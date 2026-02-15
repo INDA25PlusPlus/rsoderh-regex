@@ -246,12 +246,14 @@ impl ToNfa for syntax::Atom {
     fn to_nfa(&self) -> Nfa {
         match self {
             syntax::Atom::Single(node) => node.to_nfa(),
-            syntax::Atom::Many(node) => node.to_nfa(),
+            syntax::Atom::ZeroOrMore(node) => node.to_nfa(),
+            syntax::Atom::OneOrMore(node) => node.to_nfa(),
+            syntax::Atom::ZeroOrOne(node) => node.to_nfa(),
         }
     }
 }
 
-impl ToNfa for syntax::Many {
+impl ToNfa for syntax::ZeroOrMore {
     fn to_nfa(&self) -> Nfa {
         // Constructs
         //                  child
@@ -266,6 +268,51 @@ impl ToNfa for syntax::Many {
         nfa.accepting = nfa.add_state();
         nfa.connect_state_to(nfa.initial, nfa.accepting, Input::Epsilon);
         nfa.connect_state_to(nfa.accepting, nfa.initial, Input::Epsilon);
+
+        let child = self.value.to_nfa();
+        let (child_initial, child_accepting) = nfa.insert(&child);
+        nfa.connect_state_to(nfa.initial, child_initial, Input::Epsilon);
+        nfa.connect_state_to(child_accepting, nfa.accepting, Input::Epsilon);
+
+        nfa
+    }
+}
+
+impl ToNfa for syntax::OneOrMore {
+    fn to_nfa(&self) -> Nfa {
+        // Constructs
+        //                  child
+        //                O -----> O
+        //            e /`          \, e
+        // initial -- O <----------- O -- accepting
+        //                   e
+        // Note: e = "Epsilon"
+
+        let mut nfa = Nfa::new();
+        nfa.accepting = nfa.add_state();
+        nfa.connect_state_to(nfa.accepting, nfa.initial, Input::Epsilon);
+
+        let child = self.value.to_nfa();
+        let (child_initial, child_accepting) = nfa.insert(&child);
+        nfa.connect_state_to(nfa.initial, child_initial, Input::Epsilon);
+        nfa.connect_state_to(child_accepting, nfa.accepting, Input::Epsilon);
+
+        nfa
+    }
+}
+
+impl ToNfa for syntax::ZeroOrOne {
+    fn to_nfa(&self) -> Nfa {
+        // Constructs
+        //                  child
+        //                O -----> O
+        //            e /`    e     \, e
+        // initial -- O -----------> O -- accepting
+        // Note: e = "Epsilon"
+
+        let mut nfa = Nfa::new();
+        nfa.accepting = nfa.add_state();
+        nfa.connect_state_to(nfa.initial, nfa.accepting, Input::Epsilon);
 
         let child = self.value.to_nfa();
         let (child_initial, child_accepting) = nfa.insert(&child);

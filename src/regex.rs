@@ -72,4 +72,21 @@ mod tests {
         assert_eq!(regex.find("Hi abba!"), Some(3));
         assert_eq!(regex.find("something else"), None);
     }
+
+    #[test]
+    fn regex_one_or_more() {
+        let regex = Regex::compile("(ab)+").unwrap();
+
+        assert_eq!(regex.matches_all("ab"), true);
+        assert_eq!(regex.matches_all(""), false);
+    }
+
+    #[test]
+    fn regex_zero_or_one() {
+        let regex = Regex::compile("(ab)?").unwrap();
+
+        assert_eq!(regex.matches_all("ab"), true);
+        assert_eq!(regex.matches_all(""), true);
+        assert_eq!(regex.matches_all("something else"), false);
+    }
 }

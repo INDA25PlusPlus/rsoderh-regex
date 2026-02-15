@@ -10,8 +10,8 @@ use arc_slice::ArcSlice;
 use crate::{
     error::ParseError,
     syntax::{
-        Alternation, Atom, Character, CharacterOrGrouped, Concatenation, EmptyConcatenation, Many,
-        MaybeAlternation, MaybeConcatenation, NodeType, Regex,
+        Alternation, Atom, Character, CharacterOrGrouped, Concatenation, EmptyConcatenation,
+        MaybeAlternation, MaybeConcatenation, NodeType, OneOrMore, Regex, ZeroOrMore, ZeroOrOne,
     },
     utf8::Utf8CharIndexIterator,
 };
@@ -269,8 +269,12 @@ impl Parser for Atom {
     where
         Self: Sized,
     {
-        if let Some(many) = Many::parse_from(document)? {
-            Ok(Some(Self::Many(many.into())))
+        if let Some(many) = ZeroOrMore::parse_from(document)? {
+            Ok(Some(Self::ZeroOrMore(many.into())))
+        } else if let Some(many) = OneOrMore::parse_from(document)? {
+            Ok(Some(Self::OneOrMore(many.into())))
+        } else if let Some(one) = ZeroOrOne::parse_from(document)? {
+            Ok(Some(Self::ZeroOrOne(one.into())))
         } else if let Some(single) = CharacterOrGrouped::parse_from(document)? {
             Ok(Some(Self::Single(single.into())))
         } else {
@@ -281,12 +285,14 @@ impl Parser for Atom {
     fn span(&self) -> &Range<usize> {
         match self {
             Atom::Single(node) => node.span(),
-            Atom::Many(node) => node.span(),
+            Atom::ZeroOrMore(node) => node.span(),
+            Atom::OneOrMore(node) => node.span(),
+            Atom::ZeroOrOne(node) => node.span(),
         }
     }
 }
 
-impl Parser for Many {
+impl Parser for ZeroOrMore {
     fn parse_from(document: &mut Document) -> Result<Option<Self>, ParseError>
     where
         Self: Sized,
@@ -300,6 +306,60 @@ impl Parser for Many {
         if !parsed_document.strip_char('*').is_some() {
             return Ok(None);
             // return Err(ParseError::new(&mut parsed_document.clone(), NodeType::Many, "expected *"))
+        }
+
+        *document = parsed_document;
+
+        Ok(Some(Self {
+            value: Arc::new(value),
+            span: start..document.pos(),
+        }))
+    }
+    fn span(&self) -> &Range<usize> {
+        &self.span
+    }
+}
+
+impl Parser for OneOrMore {
+    fn parse_from(document: &mut Document) -> Result<Option<Self>, ParseError>
+    where
+        Self: Sized,
+    {
+        let start = document.pos();
+        let mut parsed_document = document.clone();
+        let Some(value) = CharacterOrGrouped::parse_from(&mut parsed_document)? else {
+            return Ok(None);
+        };
+
+        if !parsed_document.strip_char('+').is_some() {
+            return Ok(None);
+        }
+
+        *document = parsed_document;
+
+        Ok(Some(Self {
+            value: Arc::new(value),
+            span: start..document.pos(),
+        }))
+    }
+    fn span(&self) -> &Range<usize> {
+        &self.span
+    }
+}
+
+impl Parser for ZeroOrOne {
+    fn parse_from(document: &mut Document) -> Result<Option<Self>, ParseError>
+    where
+        Self: Sized,
+    {
+        let start = document.pos();
+        let mut parsed_document = document.clone();
+        let Some(value) = CharacterOrGrouped::parse_from(&mut parsed_document)? else {
+            return Ok(None);
+        };
+
+        if !parsed_document.strip_char('?').is_some() {
+            return Ok(None);
         }
 
         *document = parsed_document;
