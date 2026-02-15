@@ -40,7 +40,10 @@ impl<'a> Utf8Iterator<'a> {
 
     // fn head_char_slice(&self) ->
 
-    fn decode_head(&mut self) -> (char, usize) {
+    fn decode_head(&mut self) -> Option<(char, usize)> {
+        if self.head.len() == 0 {
+            return None;
+        }
         let len = char_len_from_first_byte(self.head.as_bytes()[0]);
         let codepoint = match &self.head.as_bytes()[0..len] {
             [a] => *a as u32 & 0b0111_1111,
@@ -59,7 +62,7 @@ impl<'a> Utf8Iterator<'a> {
             _ => unreachable!(),
         };
 
-        (char::from_u32(codepoint).unwrap(), len)
+        Some((char::from_u32(codepoint).unwrap(), len))
     }
 }
 
@@ -78,12 +81,28 @@ fn char_len_from_first_byte(first_byte: u8) -> usize {
 impl<'a> Iterator for Utf8Iterator<'a> {
     type Item = char;
     fn next(&mut self) -> Option<Self::Item> {
-        if self.head.len() == 0 {
-            return None;
-        }
-        let (chr, len) = self.decode_head();
+        let (chr, len) = self.decode_head()?;
         self.head = &self.head[len..];
         Some(chr)
+    }
+}
+
+pub struct Utf8CharIndexIterator<'a> {
+    inner: Utf8Iterator<'a>,
+}
+
+impl<'a> Utf8CharIndexIterator<'a> {
+    pub fn new(string: &'a str) -> Self {
+        Self {
+            inner: Utf8Iterator::new(string),
+        }
+    }
+}
+
+impl<'a> Iterator for Utf8CharIndexIterator<'a> {
+    type Item = (char, usize);
+    fn next(&mut self) -> Option<Self::Item> {
+        self.inner.decode_head()
     }
 }
 

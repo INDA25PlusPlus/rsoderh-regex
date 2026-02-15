@@ -13,6 +13,7 @@ use crate::{
         Alternation, Atom, Character, CharacterOrGrouped, Concatenation, EmptyConcatenation, Many,
         MaybeAlternation, MaybeConcatenation, NodeType, Regex,
     },
+    utf8::Utf8CharIndexIterator,
 };
 
 #[cfg(test)]
@@ -84,14 +85,16 @@ impl Document {
     }
 
     pub fn consume_char(&self) -> Option<char> {
-        let chr = self.rest().chars().next()?;
-        *self.pos.borrow_mut() += chr.len_utf8();
+        let (chr, len) = Utf8CharIndexIterator::new(self.rest()).next()?;
+        *self.pos.borrow_mut() += len;
         Some(chr)
     }
 
-    pub fn strip_prefix(&self, prefix: &str) -> Option<()> {
-        if self.rest().starts_with(prefix) {
-            *self.pos.borrow_mut() += prefix.len();
+    pub fn strip_char(&self, prefix: char) -> Option<()> {
+        let (chr, len) = Utf8CharIndexIterator::new(self.rest()).next()?;
+
+        if chr == prefix {
+            *self.pos.borrow_mut() += len;
             Some(())
         } else {
             None
@@ -165,7 +168,7 @@ impl Parser for Alternation {
         let Some(left) = EmptyConcatenation::parse_from(&mut parsed_document)? else {
             return Ok(None);
         };
-        let Some(_) = parsed_document.strip_prefix("|") else {
+        let Some(_) = parsed_document.strip_char('|') else {
             return Ok(None);
         };
         let Some(right) = MaybeAlternation::parse_from(&mut parsed_document)? else {
@@ -294,7 +297,7 @@ impl Parser for Many {
             return Ok(None);
         };
 
-        if !parsed_document.strip_prefix("*").is_some() {
+        if !parsed_document.strip_char('*').is_some() {
             return Ok(None);
             // return Err(ParseError::new(&mut parsed_document.clone(), NodeType::Many, "expected *"))
         }
@@ -319,7 +322,7 @@ impl Parser for CharacterOrGrouped {
         let start = document.pos();
         let mut parsed_document = document.clone();
 
-        if let Some(_) = parsed_document.strip_prefix("(") {
+        if let Some(_) = parsed_document.strip_char('(') {
             let Some(inner) = MaybeAlternation::parse_from(&mut parsed_document)? else {
                 return Err(ParseError::new(
                     parsed_document,
@@ -327,7 +330,7 @@ impl Parser for CharacterOrGrouped {
                     "expression after '('",
                 ));
             };
-            let Some(_) = parsed_document.strip_prefix(")") else {
+            let Some(_) = parsed_document.strip_char(')') else {
                 return Err(ParseError::new(
                     parsed_document,
                     NodeType::CharacterOrAlternation,
