@@ -1,4 +1,8 @@
-pub mod automata;
+mod automata;
 mod error;
-pub mod parse;
-pub mod syntax;
+mod parse;
+pub mod regex;
+mod syntax;
+mod utf8;
+
+pub use parse::Document;

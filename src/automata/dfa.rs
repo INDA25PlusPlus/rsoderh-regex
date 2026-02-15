@@ -26,6 +26,7 @@ impl Dfa {
         self.initial
     }
 
+    #[allow(dead_code)]
     pub fn set_initial(&mut self, initial: State) {
         self.initial = initial;
     }
@@ -59,11 +60,13 @@ impl Dfa {
     }
 
     /// Return iterator of all state identifiers in `self`.
+    #[allow(dead_code)]
     pub fn states(&self) -> impl Iterator<Item = State> {
         (0..self.state_transitions.len()).map(State)
     }
 
     /// Converts `self` to the syntax readable by https://csacademy.com/app/graph_editor/.
+    #[allow(dead_code)]
     pub fn to_csacademy(&self) -> String {
         let mut out = Vec::new();
 
@@ -78,6 +81,45 @@ impl Dfa {
         }
 
         return String::from_utf8(out).unwrap();
+    }
+
+    /// Execute DFA on stream of inputs until an accepting state is reached, returning how many
+    /// inputs were consumed. None is returned if the inputs run out before reaching an accepting
+    /// state or if a state is reached with no transition for teh next input.
+    ///
+    /// If greedy is true it will continue consuming more input if possible, even if an accepting
+    /// state was reached earlier.
+    pub fn execute(&self, inputs: impl IntoIterator<Item = Input>, greedy: bool) -> Option<usize> {
+        let mut inputs = inputs.into_iter();
+
+        let mut latest_match = None;
+        let mut state = self.initial();
+        let mut count = 0;
+        loop {
+            if self.accepting().contains(&state) {
+                if greedy {
+                    latest_match = Some(count);
+                } else {
+                    return Some(count);
+                }
+            }
+
+            let Some(input) = inputs.next() else {
+                // Ran out of input, return earlier result or abort.
+                return latest_match;
+            };
+            count += 1;
+
+            let Some(result_state) = self
+                .state_transitions(state)
+                .iter()
+                .find_map(|transition| (transition.input == input).then_some(transition.result))
+            else {
+                // No transition found, return earlier result or abort.
+                return latest_match;
+            };
+            state = result_state;
+        }
     }
 }
 

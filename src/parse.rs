@@ -114,6 +114,7 @@ pub trait Parser {
         Self: Sized;
 
     /// Get the range this node occupies in the source document as a pair of byte offsets.
+    #[allow(dead_code)]
     fn span(&self) -> &Range<usize>;
 }
 

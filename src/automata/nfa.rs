@@ -91,6 +91,7 @@ impl Nfa {
         self.initial
     }
 
+    #[allow(dead_code)]
     pub fn set_initial(&mut self, initial: State) {
         self.initial = initial;
     }
@@ -99,6 +100,7 @@ impl Nfa {
         self.accepting
     }
 
+    #[allow(dead_code)]
     pub fn set_accepting(&mut self, accepting: State) {
         self.accepting = accepting;
     }

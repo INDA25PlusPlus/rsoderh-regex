@@ -1,6 +1,11 @@
 use std::{ops::Range, sync::Arc};
 
+use anyhow::anyhow;
+
+use crate::parse::{Document, Parser};
+
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[allow(dead_code)]
 pub enum NodeType {
     Regex,
     MaybeAlternation,
@@ -72,4 +77,16 @@ pub enum CharacterOrGrouped {
 pub struct Character {
     pub character: char,
     pub(crate) span: Range<usize>,
+}
+
+pub fn parse(mut document: Document) -> anyhow::Result<Regex> {
+    let ast = Regex::parse_from(&mut document)
+        .map_err(|error| anyhow!("{}", error))?
+        .ok_or_else(|| anyhow!("Document didn't contain Regex"))?;
+
+    if document.rest().len() != 0 {
+        return Err(anyhow!("Parsing didn't consume entire document."));
+    }
+
+    Ok(ast)
 }

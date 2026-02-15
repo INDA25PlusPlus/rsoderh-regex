@@ -1,6 +1,10 @@
 use std::collections::BTreeSet;
 
-use crate::automata::{dfa, nfa, powerset_construction};
+use crate::{
+    automata::{dfa, from_regex, nfa, powerset_construction},
+    parse::{Document, Parser},
+    syntax,
+};
 
 #[test]
 fn dfa_from_wikipedia_nfa() {
@@ -51,4 +55,59 @@ fn dfa_from_wikipedia_nfa() {
 
     let powerset = powerset_construction(&nfa);
     similar_asserts::assert_eq!(powerset, expected);
+}
+
+#[test]
+fn dfa_execute_matching() {
+    let dfa = from_regex(
+        syntax::Regex::parse_from(&mut Document::from_str("ab(ab)*|cd"))
+            .unwrap()
+            .unwrap(),
+    );
+
+    assert_eq!(
+        dfa.execute(
+            [
+                dfa::Input::Character('a'),
+                dfa::Input::Character('b'),
+                dfa::Input::Character('a'),
+                dfa::Input::Character('b'),
+            ],
+            false
+        ),
+        Some(2),
+    );
+
+    assert_eq!(
+        dfa.execute(
+            [
+                dfa::Input::Character('a'),
+                dfa::Input::Character('b'),
+                dfa::Input::Character('a'),
+                dfa::Input::Character('b'),
+            ],
+            true
+        ),
+        Some(4),
+    );
+
+    assert_eq!(
+        dfa.execute(
+            [dfa::Input::Character('c'), dfa::Input::Character('d'),],
+            false
+        ),
+        Some(2),
+    );
+}
+
+#[test]
+fn dfa_execute_not_matching() {
+    let dfa = from_regex(
+        syntax::Regex::parse_from(&mut Document::from_str("ab(ab)*|cd"))
+            .unwrap()
+            .unwrap(),
+    );
+
+    assert_eq!(dfa.execute([dfa::Input::Character('a'),], false), None,);
+    assert_eq!(dfa.execute([dfa::Input::Character('e'),], false), None,);
 }

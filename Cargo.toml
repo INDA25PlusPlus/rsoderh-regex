@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+anyhow = "1.0.101"
 arc-slice = "0.1.0"
 
 [dev-dependencies]
