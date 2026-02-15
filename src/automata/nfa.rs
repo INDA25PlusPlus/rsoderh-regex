@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeSet, VecDeque};
 
-use crate::syntax;
+use crate::{automata::dfa, syntax};
 
 #[cfg(test)]
 mod tests;
@@ -145,6 +145,15 @@ pub struct State(
 pub enum Input {
     Epsilon,
     Character(char),
+}
+
+impl Input {
+    pub fn without_epsilon(&self) -> Option<dfa::Input> {
+        match self {
+            Input::Epsilon => None,
+            Input::Character(chr) => Some(dfa::Input::Character(*chr)),
+        }
+    }
 }
 
 impl ToNfa for syntax::Regex {
